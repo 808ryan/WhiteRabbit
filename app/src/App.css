@@ -22,6 +22,7 @@
   --danger-soft: rgba(180, 35, 24, 0.1);
   --danger-soft-pressed: rgba(180, 35, 24, 0.16);
   --sidebar-width: 288px;
+  --view-bar-height: 3.125rem;
   --timeline-editor-width: 304px;
   --glass-shadow: 0 20px 40px rgba(16, 24, 40, 0.09);
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.56);
@@ -651,6 +652,8 @@
   --main-view-tab-width: 7.2rem;
   display: inline-flex;
   min-width: 0;
+  min-height: var(--view-bar-height);
+  padding-block: 0.25rem;
   width: fit-content;
   max-width: 100%;
   flex-wrap: nowrap;

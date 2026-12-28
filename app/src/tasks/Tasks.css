@@ -79,13 +79,13 @@
 .task-search {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 10px;
+  gap: 12px;
+  padding: 0 12px;
   border: 1px solid var(--outline);
   border-radius: 11px;
   background: #ffffffb3;
   color: var(--muted);
-  margin: 0 4px 16px;
+  margin-bottom: 16px;
   min-height: 37px;
 }
 .task-search input, .task-composer input, .task-steps input:not([type=checkbox]) {
@@ -194,20 +194,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.task-heading .task-picker {
+.task-heading .task-picker, .task-composer {
   flex: none;
   background: #fff;
-  border: 1px solid var(--outline);
-  box-shadow: 0 2px 3px #15365b06;
-}
-.task-composer {
-  flex: none;
-  gap: 12px;
-  padding: 9px 10px 9px 15px;
-  background: #fff;
-  border-radius: 15px;
   border: 1px solid #cbd9ee;
   box-shadow: 0 3px 10px #1c57a609, 0 1px 2px #1c57a608;
+}
+.task-composer {
+  min-height: var(--view-bar-height);
+  gap: 12px;
+  padding: 5px 6px 5px 15px;
+  border-radius: 15px;
 }
 .task-composer > label { flex: 1; gap: 10px; color: var(--accent); }
 .task-composer input { font-size: 15px; min-height: 32px; }

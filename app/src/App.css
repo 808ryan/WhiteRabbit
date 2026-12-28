@@ -59,7 +59,8 @@
   box-shadow: var(--glass-shadow), var(--glass-inset);
   padding: 0.85rem;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.75rem;
   height: 100%;
   max-height: 100%;
@@ -67,6 +68,10 @@
   min-height: 0;
   overflow: hidden;
   position: relative;
+}
+
+.sidebar-panel > [hidden] {
+  display: none;
 }
 
 .sidebar-section {
@@ -625,10 +630,27 @@
   }
 }
 
+.main-view-bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.8rem;
+  padding-left: 0.35rem;
+}
+
+.rabbit-mark {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  background: #2778e9;
+  -webkit-mask: url('../src-tauri/icons/tray-template.svg') center / contain no-repeat;
+  mask: url('../src-tauri/icons/tray-template.svg') center / contain no-repeat;
+}
+
 .main-view-tabs {
   --main-view-tab-width: 7.2rem;
   display: inline-flex;
-  justify-self: start;
+  min-width: 0;
   width: fit-content;
   max-width: 100%;
   flex-wrap: nowrap;
@@ -638,7 +660,7 @@
 
 .main-view-tabs button {
   width: var(--main-view-tab-width);
-  min-width: var(--main-view-tab-width);
+  min-width: 6.5rem;
   justify-content: center;
   padding-inline: 0.5rem;
   white-space: nowrap;
@@ -683,6 +705,20 @@
 .panel h2,
 .panel h3 {
   margin: 0;
+}
+
+.view-title {
+  font-size: 1.5rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.view-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink-soft);
 }
 
 .settings-panel {
@@ -1565,7 +1601,6 @@ button.danger:hover:not(:disabled) {
 }
 
 .timeline-date-heading {
-  margin: 0;
   font-weight: 400;
 }
 
@@ -1574,10 +1609,6 @@ button.danger:hover:not(:disabled) {
 }
 
 .timeline-range {
-  margin: 0.2rem 0 0;
-  font-size: 0.94rem;
-  font-weight: 500;
-  color: var(--ink-soft);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4689,21 +4720,6 @@ button.danger:hover:not(:disabled) {
 
 .reporting-title-block {
   min-width: 0;
-  display: grid;
-  gap: 0.16rem;
-}
-
-.reporting-title-block h2 {
-  margin: 0;
-  font-size: 1.12rem;
-  line-height: 1.15;
-}
-
-.reporting-title-block p {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-weight: 700;
 }
 
 .reporting-toolbar-main {
@@ -6402,7 +6418,6 @@ button.danger:hover:not(:disabled) {
   }
 
   .sidebar-panel {
-    grid-template-rows: minmax(0, 1fr) auto;
     max-height: none;
     align-self: stretch;
   }

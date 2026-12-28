@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 
 import { isTauriRuntime } from './runtime'
+import type { Change as TaskChange, Workspace as TaskWorkspace } from '../tasks/model'
 import type {
   ActiveTimer,
   ActivityUpsertInput,
@@ -417,4 +418,12 @@ export function diagnosticsList(
 
 export function diagnosticsCopyBundle(): Promise<DiagnosticsBundle> {
   return invokeCommand<DiagnosticsBundle>('diagnostics_copy_bundle')
+}
+
+export function tasksLoad(): Promise<TaskWorkspace> {
+  return invokeCommand('tasks_load')
+}
+
+export function tasksApply(change: TaskChange): Promise<void> {
+  return invokeCommand('tasks_apply', { change })
 }

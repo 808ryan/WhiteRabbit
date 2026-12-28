@@ -7,6 +7,7 @@ mod models;
 mod openai;
 mod quick_add;
 mod state;
+mod tasks;
 
 use std::time::Duration;
 
@@ -54,6 +55,8 @@ pub fn run() {
             quick_add::quick_add_hide_window,
             quick_add::quick_add_resize_window,
             quick_add::quick_add_show_main_window,
+            tasks::tasks_load,
+            tasks::tasks_apply,
             commands::settings_get_status,
             commands::settings_set_openai_key,
             commands::settings_set_openai_model,

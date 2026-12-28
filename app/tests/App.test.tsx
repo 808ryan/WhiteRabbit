@@ -603,3 +603,152 @@ describe('timeline lifecycle', () => {
     expect(container.querySelectorAll('.week-timeline-grid .timeline-block').length).toBe(1)
   })
 })
+
+describe('Tasks tab', () => {
+  const empty = { lists: [], tasks: [] }
+  function button(label: string) {
+    const found = [...container.querySelectorAll<HTMLButtonElement>('.task-nav button, .tasks-panel button, .task-loading button')]
+      .find(item => (item.getAttribute('aria-label') ?? item.textContent) === label)
+    expect(found, label).toBeDefined()
+    return found!
+  }
+  async function click(label: string) {
+    await act(async () => button(label).click())
+  }
+  function input(label: string) {
+    return container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+  }
+  async function submit(label: string, value: string) {
+    await changeInput(input(label), value)
+    await act(async () => {
+      input(label).form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+  }
+  beforeEach(() => {
+    vi.mocked(api.tasksLoad).mockResolvedValue(empty)
+    vi.mocked(api.tasksApply).mockResolvedValue(undefined)
+  })
+
+  it('keeps a single Rabbit Clock beside the tabs without reserving a sidebar header', async () => {
+    await render()
+    const brand = container.querySelector('.main-view-bar [aria-label="WhiteRabbit"]')
+    expect(brand?.nextElementSibling?.getAttribute('role')).toBe('tablist')
+    expect(container.querySelector('.sidebar-panel h1')).toBeNull()
+    for (const view of ['Tasks', 'Day', 'Settings']) {
+      await selectView(view)
+      expect(container.querySelectorAll('.rabbit-mark')).toHaveLength(1)
+      expect(container.querySelector('.rabbit-mark')).toBe(brand)
+      expect(container.querySelector('.task-sidebar')?.hasAttribute('hidden')).toBe(view !== 'Tasks')
+      expect(container.querySelector('.sidebar-calendar')?.hasAttribute('hidden')).toBe(view === 'Tasks')
+    }
+  })
+
+  it('loads on demand, retains the workspace between tabs and leaves the timesheet untouched', async () => {
+    await render()
+    expect(api.tasksLoad).not.toHaveBeenCalled()
+    await selectView('Tasks')
+    expect(container.querySelector('.sidebar-capture')?.hasAttribute('hidden')).toBe(true)
+    await click('Today')
+    await submit('New task', '   ')
+    expect(api.tasksApply).not.toHaveBeenCalled()
+    await submit('New task', '  Plan review  ')
+    expect(api.tasksApply).toHaveBeenCalledWith({
+      kind: 'saveTask', task: expect.objectContaining({ title: 'Plan review', dueDate: '2026-09-19', listId: null }),
+    })
+    await click('Open Plan review')
+    await submit('Add a step', 'Read notes')
+    await selectView('Day')
+    await selectView('Tasks')
+    expect(api.tasksLoad).toHaveBeenCalledTimes(1)
+    expect(input('Step 1').value).toBe('Read notes')
+    await click('Complete Plan review')
+    expect(container.querySelector('.task-row')).toBeNull()
+    await click('Undo')
+    expect(button('Open Plan review')).toBeDefined()
+    await click('Open Plan review')
+    await click('Delete task')
+    expect(container.querySelector('.task-row')).toBeNull()
+    await click('Undo')
+    expect(button('Open Plan review')).toBeDefined()
+    expect(api.timelineCreateEntry).not.toHaveBeenCalled()
+    expect(api.timelineUpdateEntry).not.toHaveBeenCalled()
+  })
+
+  it('offers deletion on right-click, preserves other selections and supports undo', async () => {
+    await render()
+    await selectView('Tasks')
+    await submit('New task', 'First')
+    await submit('New task', 'Second')
+    expect(button('Star First').nextElementSibling).toBeNull()
+    async function rightClick(title: string) {
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 220, clientY: 100 })
+      await act(async () => { button(`Open ${title}`).dispatchEvent(event) })
+      expect(event.defaultPrevented).toBe(true)
+      const item = document.querySelector<HTMLButtonElement>('[role="menuitem"]')!
+      expect(item.textContent).toBe('Delete task')
+      return item
+    }
+    const first = await rightClick('First')
+    await act(async () => first.click())
+    expect(container.querySelector('.task-details')).toBeNull()
+    expect(container.querySelector('.task-row strong')?.textContent).toBe('Second')
+    expect(api.tasksApply).toHaveBeenLastCalledWith({ kind: 'deleteTask', id: expect.any(String) })
+    await click('Undo')
+    await click('Open First')
+    await rightClick('Second')
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(container.querySelectorAll('.task-row')).toHaveLength(2)
+    const second = await rightClick('Second')
+    await act(async () => second.click())
+    expect(container.querySelector<HTMLTextAreaElement>('[aria-label="Task title"]')?.value).toBe('First')
+    const selected = await rightClick('First')
+    await act(async () => selected.click())
+    expect(container.querySelector('.task-details')).toBeNull()
+    expect(container.querySelector('.task-row')).toBeNull()
+  })
+
+  it('never replaces an unreadable workspace with an empty one and allows retry', async () => {
+    vi.mocked(api.tasksLoad).mockRejectedValueOnce(new Error('Unavailable'))
+    await render()
+    await selectView('Tasks')
+    expect(input('New task')).toBeNull()
+    await click('Retry')
+    expect(input('New task')).toBeDefined()
+    expect(api.tasksApply).not.toHaveBeenCalled()
+  })
+
+  it('retains pending edits on write failure and retries in order', async () => {
+    vi.mocked(api.tasksApply).mockRejectedValueOnce(new Error('Storage busy'))
+    await render()
+    await selectView('Tasks')
+    await submit('New task', 'Draft')
+    await click('Star Draft')
+    expect(api.tasksApply).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.task-error')).toBeTruthy()
+    await click('Retry')
+    expect(container.querySelector('.task-error')).toBeNull()
+    const writes = vi.mocked(api.tasksApply).mock.calls.map(([change]) => change)
+    expect(writes).toHaveLength(3)
+    expect(writes[0]).toEqual(writes[1])
+    expect(writes[2]).toMatchObject({ kind: 'saveTask', task: { title: 'Draft', starred: true } })
+  })
+
+  it('serializes overlapping edits and saves the latest checklist', async () => {
+    const pending = deferred<void>()
+    vi.mocked(api.tasksApply).mockImplementationOnce(() => pending.promise)
+    await render()
+    await selectView('Tasks')
+    await submit('New task', 'Review')
+    await click('Open Review')
+    await submit('Add a step', 'Prepare')
+    await changeInput(input('Step 1'), 'Prepare file')
+    await click('Star selected task')
+    expect(api.tasksApply).toHaveBeenCalledTimes(1)
+    await act(async () => pending.resolve())
+    expect(api.tasksApply).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(api.tasksApply).mock.calls[1][0]).toMatchObject({
+      kind: 'saveTask', task: { starred: true, steps: [{ title: 'Prepare file' }] },
+    })
+  })
+})

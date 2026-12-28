@@ -195,6 +195,24 @@ pub fn run_migrations(conn: &Connection) -> AppResult<()> {
         value TEXT NOT NULL
       );
 
+      CREATE TABLE IF NOT EXISTS task_lists (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        color TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS tasks (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        notes TEXT NOT NULL,
+        list_id TEXT REFERENCES task_lists(id) ON DELETE SET NULL,
+        due_date TEXT,
+        starred INTEGER NOT NULL,
+        steps TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        completed_at INTEGER
+      );
+
       CREATE TABLE IF NOT EXISTS active_timer (
         singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
         engagement_id TEXT NOT NULL,

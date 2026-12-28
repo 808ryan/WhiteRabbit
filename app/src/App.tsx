@@ -151,8 +151,10 @@ import settingsIcon from './assets/icons/settings.svg'
 import visibleIcon from './assets/icons/visible.svg'
 import visibleOffIcon from './assets/icons/visible-off.svg'
 import './App.css'
+import { Tasks } from './tasks/Tasks'
 
 type View =
+  | 'tasks'
   | 'timeline'
   | 'week'
   | 'codes'
@@ -791,6 +793,7 @@ function getSummaryRowKey(row: TimelineWeeklySummary['rows'][number], rowIndex: 
 const SEGMENTED_VIEWS: Array<{ id: View; label: string }> = [
   { id: 'timeline', label: 'Day' },
   { id: 'week', label: 'Week' },
+  { id: 'tasks', label: 'Tasks' },
   { id: 'codes', label: 'Codes' },
   { id: 'reporting', label: 'Reporting' },
   { id: 'settings', label: 'Settings' },
@@ -981,6 +984,7 @@ function App() {
   const previousTodayDateRef = useRef(todayDate)
 
   const [activeView, setActiveView] = useState<View>('timeline')
+  const [taskSidebar, setTaskSidebar] = useState<HTMLElement | null>(null)
   const [timelineAutoCenterRequestKey, setTimelineAutoCenterRequestKey] = useState(0)
   const [isBusy, setIsBusy] = useState(false)
   const [isTimelineLoading, setIsTimelineLoading] = useState(false)
@@ -10466,7 +10470,11 @@ function App() {
     <div className="app-shell" data-testid="whiterabbit-app-shell">
       <div className={`workspace-shell ${activeView === 'timeline' ? 'with-timeline' : 'without-timeline'}`}>
         <aside className="sidebar-panel">
-          <section className={`sidebar-section sidebar-capture ${isLlmEntryCollapsed ? 'is-llm-collapsed' : ''}`}>
+          <div className="task-sidebar" ref={setTaskSidebar} hidden={activeView !== 'tasks'} />
+          <section
+            className={`sidebar-section sidebar-capture ${isLlmEntryCollapsed ? 'is-llm-collapsed' : ''}`}
+            hidden={activeView === 'tasks'}
+          >
             <div className="sidebar-section-header">
               <button
                 type="button"
@@ -10695,7 +10703,7 @@ function App() {
 
           </section>
 
-          <section className="sidebar-section sidebar-calendar">
+          <section className="sidebar-section sidebar-calendar" hidden={activeView === 'tasks'}>
             <MiniCalendar
               selectedDate={selectedDate}
               visibleMonth={visibleMonth}
@@ -10711,14 +10719,17 @@ function App() {
         </aside>
 
         <main className="app-main">
-          <SegmentedControl
-            ariaLabel="Main views"
-            className="main-view-tabs"
-            mode="tab"
-            options={mainViewTabs}
-            value={activeView}
-            onChange={onSelectView}
-          />
+          <div className="main-view-bar">
+            <span className="rabbit-mark" role="img" aria-label="WhiteRabbit" />
+            <SegmentedControl
+              ariaLabel="Main views"
+              className="main-view-tabs"
+              mode="tab"
+              options={mainViewTabs}
+              value={activeView}
+              onChange={onSelectView}
+            />
+          </div>
 
           <div className="app-notices" aria-live="polite">
             {errorMessage ? (
@@ -10751,14 +10762,15 @@ function App() {
 
           <div className={`app-content ${activeView === 'timeline' || activeView === 'week' ? 'timeline-active' : 'wide-active'}`}>
 
+        <Tasks active={activeView === 'tasks'} sidebar={taskSidebar} today={todayDate} />
         {activeView === 'timeline' ? (
           <section className="panel timeline-panel">
             <div className="timeline-toolbar">
               <div>
-                <h2 className="timeline-date-heading">
+                <h2 className="view-title timeline-date-heading">
                   <strong>{timelineHeaderDate.monthDay}</strong>, {timelineHeaderDate.year}
                 </h2>
-                <p className="timeline-range">
+                <p className="view-subtitle timeline-range">
                   {timelineHeaderDate.weekday}
                   {buildTimelineTotalDisplaySegments(timelineDayTotalBreakdown, {
                     includePrimaryTotal: true,
@@ -11069,7 +11081,7 @@ function App() {
           <section className="panel timeline-panel week-panel">
             <div className="timeline-toolbar">
               <div>
-                <h2 className="timeline-date-heading">
+                <h2 className="view-title timeline-date-heading">
                   {weekTimelineRangeLabel.isSameYear ? (
                     <>
                       <strong>
@@ -11086,7 +11098,7 @@ function App() {
                     </>
                   )}
                 </h2>
-                <p className="timeline-range">
+                <p className="view-subtitle timeline-range">
                   {buildTimelineTotalDisplaySegments(weekTimelineTotalBreakdown, {
                     includePrimaryTotal: true,
                     separateEngagementTypeTotals: timelineSeparateEngagementTypeTotals,
@@ -12069,7 +12081,7 @@ function App() {
         {activeView === 'settings' ? (
           <section className="panel settings-panel">
             <div className="settings-header">
-              <h2>Settings</h2>
+              <h2 className="view-title">Settings</h2>
             </div>
 
             <div className="settings-layout">
@@ -12469,7 +12481,7 @@ function App() {
         {activeView === 'diagnostics' ? (
           <section className="panel diagnostics-panel">
             <div className="diagnostics-toolbar">
-              <h2>Diagnostics</h2>
+              <h2 className="view-title">Diagnostics</h2>
               <div className="row-actions">
                 <button type="button" onClick={onRefreshDiagnostics} disabled={isBusy}>
                   Refresh
@@ -12532,8 +12544,8 @@ function App() {
           <section className="panel reporting-panel reporting-v2-panel">
             <header className="reporting-toolbar">
               <div className="reporting-title-block">
-                <h2>Reporting</h2>
-                <p>
+                <h2 className="view-title">Reporting</h2>
+                <p className="view-subtitle">
                   {weeklySummary
                     ? `${weeklySummary.weekStartDate} - ${weeklySummary.weekEndDate}`
                     : selectedDate}

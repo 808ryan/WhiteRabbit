@@ -524,150 +524,46 @@ fn clamp_to_window_bounds(value: f64, min: f64, max: f64) -> f64 {
     value.clamp(min, max.max(min))
 }
 
+// A two-times template for the 18-point macOS menu bar. Keep the dial
+// transparent so macOS can tint the ears, ring and hands as a single mark.
+#[cfg(any(target_os = "macos", test))]
+const TRAY_TEMPLATE: &[u8] = include_bytes!("../icons/tray-template.png");
+
 fn build_quick_add_tray_icon() -> tauri::Result<Image<'static>> {
     #[cfg(target_os = "macos")]
-    {
-        let source = Image::from_bytes(include_bytes!("../icons/icon.png"))?.to_owned();
-
-        Ok(build_macos_template_tray_icon(source))
-    }
-
+    let bytes = TRAY_TEMPLATE;
     #[cfg(not(target_os = "macos"))]
-    {
-        Ok(Image::from_bytes(include_bytes!("../icons/32x32.png"))?.to_owned())
-    }
-}
+    let bytes = include_bytes!("../icons/32x32.png");
 
-#[cfg(any(target_os = "macos", test))]
-const MACOS_TRAY_DIAL_CENTER_X_FACTOR: f32 = 0.493;
-#[cfg(any(target_os = "macos", test))]
-const MACOS_TRAY_DIAL_CENTER_Y_FACTOR: f32 = 0.535;
-#[cfg(any(target_os = "macos", test))]
-const MACOS_TRAY_DIAL_CUTOUT_RADIUS_FACTOR: f32 = 0.225;
-
-#[cfg(any(target_os = "macos", test))]
-fn build_macos_template_tray_icon(source: Image<'static>) -> Image<'static> {
-    let width = source.width();
-    let height = source.height();
-    // The crown shifts the dial below the square canvas center. Keep the mask
-    // aligned to the dial itself and leave its outer rim as a thin complete ring.
-    let center_x = width as f32 * MACOS_TRAY_DIAL_CENTER_X_FACTOR;
-    let center_y = height as f32 * MACOS_TRAY_DIAL_CENTER_Y_FACTOR;
-    let center_cutout_radius = width.min(height) as f32 * MACOS_TRAY_DIAL_CUTOUT_RADIUS_FACTOR;
-    let mut rgba = Vec::with_capacity(source.rgba().len());
-
-    for (index, pixel) in source.rgba().chunks_exact(4).enumerate() {
-        let x = (index as u32 % width) as f32;
-        let y = (index as u32 / width) as f32;
-        let dx = x - center_x;
-        let dy = y - center_y;
-        let distance = (dx * dx + dy * dy).sqrt();
-        let red = pixel[0];
-        let green = pixel[1];
-        let blue = pixel[2];
-        let alpha = pixel[3];
-        let keep_outer_logo = distance > center_cutout_radius;
-        let keep_clock_hand = is_clock_hand_pixel(red, green, blue, alpha);
-        let template_alpha = if keep_outer_logo || keep_clock_hand {
-            normalize_template_alpha(alpha)
-        } else {
-            0
-        };
-
-        rgba.extend_from_slice(&[0, 0, 0, template_alpha]);
-    }
-
-    Image::new_owned(rgba, width, height)
-}
-
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn is_clock_hand_pixel(red: u8, green: u8, blue: u8, alpha: u8) -> bool {
-    let max_channel = red.max(green).max(blue);
-    let min_channel = red.min(green).min(blue);
-    let saturation = max_channel.saturating_sub(min_channel);
-    let luminance = (red as u32 * 299 + green as u32 * 587 + blue as u32 * 114) / 1000;
-
-    alpha > 40 && saturation > 32 && luminance < 170
-}
-
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn normalize_template_alpha(alpha: u8) -> u8 {
-    // Drop the glass artwork's faint shadow and glow so the four existing
-    // segment gaps stay distinct after macOS scales the template to 18 points.
-    if alpha < 128 {
-        0
-    } else {
-        255
-    }
+    Ok(Image::from_bytes(bytes)?.to_owned())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{build_macos_template_tray_icon, is_clock_hand_pixel, normalize_template_alpha};
-    use tauri::image::Image;
-
-    fn rendered_macos_tray_icon() -> Image<'static> {
-        let source = Image::from_bytes(include_bytes!("../icons/icon.png"))
-            .expect("app icon should decode")
-            .to_owned();
-
-        build_macos_template_tray_icon(source)
-    }
-
-    fn alpha_at(image: &Image<'_>, x: u32, y: u32) -> u8 {
-        let index = ((y * image.width() + x) * 4 + 3) as usize;
-        image.rgba()[index]
-    }
+    use super::{Image, TRAY_TEMPLATE};
 
     #[test]
-    fn clock_hand_detection_keeps_dark_teal_and_purple_hands() {
-        assert!(is_clock_hand_pixel(8, 91, 106, 255));
-        assert!(is_clock_hand_pixel(91, 50, 145, 255));
-    }
+    fn menu_bar_template_keeps_ears_clock_and_transparent_gaps() {
+        let image = Image::from_bytes(TRAY_TEMPLATE).expect("tray template should decode");
+        assert_eq!((image.width(), image.height()), (36, 36));
+        let alpha = |x: usize, y: usize| image.rgba()[(y * 36 + x) * 4 + 3];
 
-    #[test]
-    fn clock_hand_detection_drops_light_center_disk_pixels() {
-        assert!(!is_clock_hand_pixel(230, 234, 250, 255));
-        assert!(!is_clock_hand_pixel(91, 50, 145, 20));
-    }
-
-    #[test]
-    fn template_alpha_removes_glow_but_keeps_logo_pixels() {
-        assert_eq!(normalize_template_alpha(127), 0);
-        assert_eq!(normalize_template_alpha(128), 255);
-        assert_eq!(normalize_template_alpha(255), 255);
-    }
-
-    #[test]
-    fn macos_tray_icon_keeps_a_complete_thin_dial_ring() {
-        let image = rendered_macos_tray_icon();
-
-        for (x, y) in [(252, 157), (369, 274), (252, 391), (136, 274)] {
-            assert!(alpha_at(&image, x, y) > 200, "ring missing at ({x}, {y})");
+        // Both ears, the ring at its four extremes, and both hands.
+        for (x, y) in [
+            (13, 5),
+            (25, 6),
+            (7, 23),
+            (18, 12),
+            (28, 23),
+            (18, 33),
+            (13, 20),
+            (18, 23),
+            (22, 20),
+        ] {
+            assert!(alpha(x, y) > 200, "missing mark at ({x}, {y})");
         }
-        for (x, y) in [(252, 164), (362, 274), (252, 384), (142, 274)] {
-            assert!(
-                alpha_at(&image, x, y) < 32,
-                "dial should be transparent at ({x}, {y})"
-            );
-        }
-    }
-
-    #[test]
-    fn macos_tray_icon_preserves_the_four_original_segment_gaps() {
-        let image = rendered_macos_tray_icon();
-
-        for (x, y) in [(386, 394), (97, 364), (284, 97), (419, 206)] {
-            assert!(
-                alpha_at(&image, x, y) < 32,
-                "segment gap should be transparent at ({x}, {y})"
-            );
-        }
-        for (x, y) in [(252, 454), (83, 212), (380, 147), (430, 305)] {
-            assert!(
-                alpha_at(&image, x, y) > 200,
-                "segment should be opaque at ({x}, {y})"
-            );
+        for (x, y) in [(0, 0), (19, 5), (18, 17), (18, 28), (35, 35)] {
+            assert_eq!(alpha(x, y), 0, "expected transparency at ({x}, {y})");
         }
     }
 }

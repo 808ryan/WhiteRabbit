@@ -13,7 +13,7 @@ import { emit, listen } from '@tauri-apps/api/event'
 import { inferAdHocEngagementType, normalizeAdHocCodes, normalizeAdHocEngagementCode } from './lib/adHocCodes'
 import { ActivityCommandBar } from './ActivityCommandBar'
 import { CodeTransferSettings } from './CodeTransferSettings'
-import { PlusIcon, StopIcon, TimerIcon, TrashIcon } from './InterfaceIcons'
+import { PlusIcon, RabbitClockButton, StopIcon, TimerIcon, TrashIcon } from './InterfaceIcons'
 import {
   activityDelete,
   activityUpsert,
@@ -59,6 +59,7 @@ import {
   voiceRequestMicrophonePermission,
 } from './lib/api'
 import { isAppRuntime, isTauriRuntime } from './lib/runtime'
+import { useTheme } from './lib/theme'
 import {
   QUICK_ADD_OPEN_TIMELINE_EVENT,
   QUICK_ADD_SUBMITTED_EVENT,
@@ -152,6 +153,7 @@ import visibleIcon from './assets/icons/visible.svg'
 import visibleOffIcon from './assets/icons/visible-off.svg'
 import './App.css'
 import { Tasks } from './tasks/Tasks'
+import './DarkMode.css'
 
 type View =
   | 'tasks'
@@ -233,7 +235,6 @@ interface TimelineBlockPalette {
   fill: string
   border: string
   selectionRing: string
-  text: string
 }
 
 interface EngagementFormState {
@@ -641,7 +642,6 @@ const TIMELINE_NEUTRAL_COLOR = '#6F7B89'
 const TIMELINE_BLOCK_FILL_ALPHA = 0.2
 const TIMELINE_BLOCK_BORDER_ALPHA = 0.34
 const TIMELINE_BLOCK_SELECTION_RING_ALPHA = 0.3
-const TIMELINE_BLOCK_TEXT_COLOR = '#0F172A'
 const TIMELINE_MIN_BLOCK_HEIGHT_PX = 30
 const TIMELINE_DRAG_SNAP_MINUTES = 15
 const TIMELINE_DRAG_ACTIVATION_PX = 8
@@ -973,6 +973,7 @@ function ResponsiveCodeTagList({ tags, itemKeyPrefix }: ResponsiveCodeTagListPro
 }
 
 function App() {
+  const { darkMode, toggleTheme, rabbitButton, clockTurns } = useTheme()
   const tauriRuntime = isTauriRuntime()
   const appRuntime = isAppRuntime()
   const detectedPlatform = detectVoicePlatform()
@@ -10720,7 +10721,7 @@ function App() {
 
         <main className="app-main">
           <div className="main-view-bar">
-            <span className="rabbit-mark" role="img" aria-label="WhiteRabbit" />
+            <RabbitClockButton turns={clockTurns} {...rabbitButton} />
             <SegmentedControl
               ariaLabel="Main views"
               className="main-view-tabs"
@@ -10762,7 +10763,7 @@ function App() {
 
           <div className={`app-content ${activeView === 'timeline' || activeView === 'week' ? 'timeline-active' : 'wide-active'}`}>
 
-        <Tasks active={activeView === 'tasks'} sidebar={taskSidebar} today={todayDate} />
+        <Tasks active={activeView === 'tasks'} sidebar={taskSidebar} today={todayDate} rabbitButton={rabbitButton} />
         {activeView === 'timeline' ? (
           <section className="panel timeline-panel">
             <div className="timeline-toolbar">
@@ -12455,6 +12456,24 @@ function App() {
               <section className="settings-card">
                 <div className="settings-card-header">
                   <h3>Interface</h3>
+                </div>
+                <div className="settings-preference-row settings-toggle-row">
+                  <div className="settings-shortcut-label">
+                    <label className="settings-preference-label" htmlFor="settings-dark-mode">Dark mode</label>
+                    <span id="theme-shortcut" className="field-helper">
+                      Click the rabbit beside the tabs to switch themes.
+                    </span>
+                  </div>
+                  <div className="settings-toggle-group">
+                    <input
+                      id="settings-dark-mode"
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="theme-shortcut"
+                      checked={darkMode}
+                      onChange={() => toggleTheme()}
+                    />
+                  </div>
                 </div>
                 <div className="settings-preference-row settings-toggle-row">
                   <label htmlFor="settings-show-diagnostics-tab">
@@ -15565,7 +15584,6 @@ function buildTimelineBlockPalette(backgroundHex: string): TimelineBlockPalette 
     fill: colorChannelsToRgba(red, green, blue, TIMELINE_BLOCK_FILL_ALPHA),
     border: colorChannelsToRgba(red, green, blue, TIMELINE_BLOCK_BORDER_ALPHA),
     selectionRing: colorChannelsToRgba(red, green, blue, TIMELINE_BLOCK_SELECTION_RING_ALPHA),
-    text: TIMELINE_BLOCK_TEXT_COLOR,
   }
 }
 
@@ -15575,7 +15593,6 @@ function buildTimelineBlockCssVariables(palette: TimelineBlockPalette): CSSPrope
     '--timeline-block-border': palette.border,
     '--timeline-block-selection-ring': palette.selectionRing,
     '--timeline-block-accent': palette.accent,
-    color: palette.text,
   } as CSSProperties
 }
 

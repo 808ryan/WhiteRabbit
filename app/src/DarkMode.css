@@ -1,0 +1,172 @@
+/* Main window. Keep the elevated surfaces distinct from the darker work areas. */
+[data-theme='dark'] .sidebar-panel {
+  background:
+    radial-gradient(ellipse at top left, #293a5580, transparent 65%),
+    linear-gradient(155deg, #1b2535ee, #171d29f5);
+}
+
+[data-theme='dark'] .panel {
+  background: linear-gradient(155deg, #1c2534, #181f2c 65%);
+}
+
+[data-theme='dark'] :is(.sidebar-section, .settings-card) {
+  background: linear-gradient(145deg, #253144a6, #202a39ab);
+}
+
+[data-theme='dark'] .segmented-control-indicator {
+  background: linear-gradient(#394b65, #304059);
+  box-shadow: 0 1px 4px #050a1459, inset 0 1px 0 #ffffff14, 0 0 0 1px #abcaff1f;
+}
+
+[data-theme='dark'] .segmented-control button:not(.active):hover {
+  background: #b4d4ff0d;
+}
+
+[data-theme='dark'] :is(.mini-calendar-day, .segmented-control button, .activity-command-result) {
+  box-shadow: none;
+}
+
+[data-theme='dark'] .settings-toggle-group input[type='checkbox'] {
+  background: #39465b;
+  border-color: var(--outline);
+}
+
+[data-theme='dark'] .settings-toggle-group input[type='checkbox']:checked {
+  background: #337fe9;
+  border-color: #69abff;
+}
+
+[data-theme='dark'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M4.5 7.5L10 13L15.5 7.5' stroke='%23b1bfd3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+[data-theme='dark'] :is(.capture-mic-button, .capture-calendar-button, .quick-add-settings-button,
+  .quick-add-visibility-button, .calendar-drop-zone-main, .icon-action-button) img,
+[data-theme='dark'] .reporting-preset-button-icon {
+  filter: brightness(0) invert(89%);
+}
+
+[data-theme='dark'] .mini-calendar-day.outside-month { color: #788ba7; }
+[data-theme='dark'] .mini-calendar-day:hover:not(.is-selected):not(.has-entries) > span { background: var(--control-fill-hover); }
+
+/* Day and week share a canvas. Preserve the user's engagement colors. */
+[data-theme='dark'] .timeline-grid { background: var(--timeline-canvas); }
+[data-theme='dark'] .timeline-current-time-indicator::before { box-shadow: none; }
+[data-theme='dark'] .timeline-current-time-indicator::after { box-shadow: 0 0 0 2px var(--timeline-canvas); }
+
+[data-theme='dark'] :is(.week-timeline-header, .week-timeline-header-spacer, .week-timeline-frozen-gutter,
+  .week-timeline-frozen-hour-mark span) {
+  background: var(--surface-strong);
+  box-shadow: none;
+}
+
+[data-theme='dark'] .week-timeline-day-column { background: transparent; }
+[data-theme='dark'] .week-timeline-day-column.is-selected { background: #629fff0c; }
+[data-theme='dark'] .week-timeline-day-header.is-selected { background: var(--control-fill-hover); }
+[data-theme='dark'] .week-timeline-day-uncategorized-total { color: var(--muted-ink); }
+
+/* Let the dashed borders for review, missing activities and dragging take precedence. */
+:where([data-theme='dark']) .timeline-block,
+:where([data-theme='dark']) .timeline-block.active-timer-preview {
+  --block-tint: var(--timeline-block-accent);
+  --block-base: rgb(12 19 32 / 58%);
+  --block-rim: color-mix(in srgb, var(--block-tint) 33%, transparent);
+  --block-shadow: 0 4px 10px #03081140;
+  --glass-inset: inset 0 1px 0 rgb(255 255 255 / 19%);
+  background-color: var(--block-base);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 10%), transparent 68%),
+    linear-gradient(115deg,
+      color-mix(in srgb, var(--block-tint) 33%, transparent),
+      color-mix(in srgb, var(--block-tint) 21%, transparent));
+  border-color: var(--block-rim);
+  box-shadow: var(--glass-inset), var(--block-shadow);
+}
+
+/* Keep custom colors legible at both extremes. The left stripe retains the exact user color. */
+@supports (color: oklch(from red clamp(0.62, l, 0.8) c h)) {
+  [data-theme='dark'] .timeline-block {
+    --block-tint: oklch(from var(--timeline-block-accent) clamp(0.62, l, 0.8) c h);
+  }
+}
+
+:where([data-theme='dark']) .timeline-block.selected {
+  --block-rim: color-mix(in srgb, var(--block-tint) 68%, #ffffff66);
+  background-color: color-mix(in srgb, var(--block-tint) 15%, var(--block-base));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 25%),
+    var(--block-shadow),
+    0 0 0 3px color-mix(in srgb, var(--block-tint) 30%, transparent);
+  z-index: 3;
+}
+
+[data-theme='dark'] .timeline-block-duration-badge {
+  background: rgb(5 13 26 / 35%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
+}
+
+[data-theme='dark'] :is(.timeline-create-popover, .timeline-context-menu, .summary-layout-picker) {
+  background: #222d3efc;
+  box-shadow: 0 12px 36px #04070f66, var(--glass-inset);
+}
+
+[data-theme='dark'] .timeline-create-popover .activity-command-results { background: var(--surface); }
+[data-theme='dark'] .quick-add-settings-engagement-row { background: var(--surface-raised); }
+[data-theme='dark'] .quick-add-visibility-button.is-hidden { background: var(--surface); }
+[data-theme='dark'] .calendar-drop-zone { background: var(--surface-alt); }
+[data-theme='dark'] .calendar-drop-zone:is(:hover, :focus-visible) { background: var(--accent-soft); }
+[data-theme='dark'] .calendar-submit-button:hover:not(:disabled) { color: var(--success); }
+[data-theme='dark'] .codes-rail-item.is-inactive { background: var(--surface-alt); }
+[data-theme='dark'] .codes-rail-item.is-inactive.active { background: var(--control-fill-hover); }
+[data-theme='dark'] .codes-detail.is-editing > .codes-edit-form { background: var(--surface-strong); }
+
+/* Tables, previews and dialogs */
+[data-theme='dark'] :is(.calendar-bulk-backdrop, .summary-layout-editor-backdrop, .summary-notes-backdrop),
+[data-theme='dark'] dialog:not(.task-dates)::backdrop { background: #0307129e; }
+
+[data-theme='dark'] :is(.calendar-bulk-modal, .reporting-config-modal, .reporting-display-preset-modal,
+  .summary-layout-editor-modal, .summary-notes-modal) {
+  border-color: var(--outline-strong);
+  background: var(--surface);
+  box-shadow: 0 22px 68px #02061180;
+}
+
+[data-theme='dark'] :is(.reporting-v2-table-wrap, .summary-layout-editor-preview-wrap, .summary-notes-list,
+  .reporting-v2-available-column.is-selected, .reporting-v2-available-column:disabled) {
+  background: var(--surface-alt);
+}
+
+[data-theme='dark'] :is(.reporting-v2-head, .reporting-v2-foot, .reporting-export-preview-head > span,
+  .reporting-export-preview-foot > span, .summary-layout-editor-column-required, .summary-layout-picker-head,
+  .summary-layout-editor-header-cell, .summary-layout-editor-footer-cell) {
+  background: var(--surface-raised);
+}
+
+[data-theme='dark'] .reporting-v2-body .reporting-v2-row.is-uncategorized { background: #da8d3214; }
+[data-theme='dark'] .reporting-v2-column-row .summary-layout-editor-remove { box-shadow: var(--glass-inset); }
+[data-theme='dark'] .summary-layout-picker-row { background: var(--surface); }
+[data-theme='dark'] .summary-layout-picker-row:hover { background: var(--accent-soft); }
+[data-theme='dark'] .reporting-export-preview-tabs button { background: var(--surface); }
+[data-theme='dark'] .reporting-export-preview-tabs button:is(:hover, :focus-visible) { background: var(--control-fill-hover); }
+[data-theme='dark'] .reporting-export-preview-tabs button.active {
+  background: var(--surface-raised);
+  border-bottom-color: var(--surface-raised);
+}
+
+/* Status messages retain their meaning on a dark surface. */
+[data-theme='dark'] .diag-event { background: var(--surface-strong); }
+[data-theme='dark'] .diag-event pre { background: var(--surface-alt); }
+[data-theme='dark'] :is(.alert.error, .diag-event.error, .warning-badge.overlap) {
+  background: #45272f;
+  border-color: #88454d;
+  color: #ffb3ae;
+}
+
+[data-theme='dark'] :is(.alert.warning, .diag-event.warning, .warning-badge.low_confidence) {
+  background: #403323;
+  border-color: #785b36;
+  color: #ffd18a;
+}
+
+[data-theme='dark'] :is(.alert.success, .warning-badge.provenance) { background: #163e36; color: #8eeac6; }
+[data-theme='dark'] .warning-badge.unmatched { background: #203d63; color: #a6ceff; }

@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ButtonHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
-import rabbit from '../assets/tasks-rabbit.svg'
+import { TaskIllustration } from './TaskIllustration'
 import { formatDate, parseDate, shiftDate } from '../lib/time'
 import { newTaskId, dateLabel, inView, sorts, taskGroups, views, type Sort, type Task, type TaskList } from './model'
 import { useTaskStore } from './useTaskStore'
@@ -21,7 +21,12 @@ const emptyViews: Record<string, [string, string]> = {
   inbox: ['Your inbox is clear', 'Tasks without a list will appear here.'],
 }
 
-export function Tasks({ active, today, sidebar }: { active: boolean; today: string; sidebar: HTMLElement | null }) {
+export function Tasks({ active, today, sidebar, rabbitButton }: {
+  active: boolean
+  today: string
+  sidebar: HTMLElement | null
+  rabbitButton: ButtonHTMLAttributes<HTMLButtonElement>
+}) {
   const { data, change, error, retry, saving } = useTaskStore(active)
   const [view, setView] = useState('all')
   const [sort, setSort] = useState<Sort>('due')
@@ -277,7 +282,9 @@ export function Tasks({ active, today, sidebar }: { active: boolean; today: stri
           <div className="task-results" ref={results}>
             {!count && (
               <div className="task-empty">
-                <img src={rabbit} alt="" />
+                <button type="button" className="task-empty-rabbit" {...rabbitButton}>
+                  <TaskIllustration />
+                </button>
                 <h3>{emptyTitle}</h3><p>{hint}</p>
                 {searching && <button onClick={() => setQuery('')}>Clear search</button>}
               </div>

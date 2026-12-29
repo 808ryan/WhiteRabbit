@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   line-height: 1.4;
   color: #13203a;
@@ -28,4 +29,60 @@ textarea {
 code,
 pre {
   font-family: "SFMono-Regular", "SF Mono", "Cascadia Mono", monospace;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #eef3fb;
+  --ink-soft: #b1bfd3;
+  --outline: rgb(155 181 218 / 19%);
+  --outline-strong: rgb(161 188 226 / 32%);
+  --accent: #75b2ff;
+  --accent-soft: rgb(82 153 255 / 15%);
+  --accent-pressed: rgb(82 153 255 / 24%);
+  --danger: #ff9089;
+  --danger-soft: rgb(255 108 102 / 13%);
+  --danger-soft-pressed: rgb(255 108 102 / 21%);
+  --success: #60dba8;
+  --warning: #ffc175;
+  --surface: #1b2230;
+  --surface-alt: #171e2a;
+  --surface-strong: #212a39;
+  --surface-raised: #263143;
+  --surface-subtle: var(--accent-soft);
+  --text: var(--ink);
+  --text-muted: var(--ink-soft);
+  --border: var(--outline);
+  --glass-shadow: 0 14px 36px rgb(0 5 16 / 24%);
+  --glass-inset: inset 0 1px 0 rgb(228 240 255 / 4%);
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+
+:root[data-theme='dark']:not(.quick-add-document) {
+  background:
+    radial-gradient(ellipse at 12% 0%, #192843 0, transparent 55%),
+    linear-gradient(145deg, #101722, #0e121b 70%);
+}
+
+:where([data-theme='dark']) ::placeholder {
+  color: #93a3bb;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+  }
+
+  ::view-transition-new(root) {
+    animation: reveal-theme 240ms ease-out both;
+  }
+
+  @keyframes reveal-theme {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }

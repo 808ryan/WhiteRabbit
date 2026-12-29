@@ -1,7 +1,9 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { readTheme } from './lib/theme'
 import './index.css'
 
+document.documentElement.dataset.theme = readTheme()
 const isQuickAddWindow = new URLSearchParams(window.location.search).get('window') === 'quick-add'
 
 if (isQuickAddWindow) {

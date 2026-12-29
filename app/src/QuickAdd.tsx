@@ -39,6 +39,7 @@ import {
 } from './lib/quickEntry'
 import type { QuickEntryDragState } from './lib/quickEntry'
 import { isTauriRuntime } from './lib/runtime'
+import { useTheme } from './lib/theme'
 import { dateMinuteToLocalDate, formatDate } from './lib/time'
 import type {
   ActiveTimer,
@@ -59,6 +60,7 @@ const QUICK_ADD_MIN_WINDOW_HEIGHT = 260
 const QUICK_ADD_MAX_WINDOW_HEIGHT = 680
 
 function QuickAdd() {
+  useTheme()
   const tauriRuntime = isTauriRuntime()
   const [settingsStatus, setSettingsStatus] = useState<SettingsStatus | null>(null)
   const [engagements, setEngagements] = useState<Engagement[]>([])

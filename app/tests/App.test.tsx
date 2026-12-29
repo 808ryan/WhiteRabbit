@@ -255,6 +255,81 @@ async function selectView(label: string) {
   await act(async () => tab.click())
 }
 
+describe('appearance', () => {
+  function handRotations() {
+    return [...container.querySelectorAll<SVGPathElement>('.rabbit-mark .clock-hand')]
+      .map(hand => hand.style.transform)
+  }
+
+  afterEach(() => {
+    window.localStorage.removeItem('whiterabbit.theme')
+    delete document.documentElement.dataset.theme
+  })
+
+  it('shares the saved theme across tabs, both rabbits and the Interface switch', async () => {
+    vi.mocked(api.tasksLoad).mockResolvedValue({ lists: [], tasks: [] })
+    await render()
+    const rabbit = () => container.querySelector<HTMLButtonElement>('button.rabbit-mark')!
+    expect(document.documentElement.dataset.theme).toBe('light')
+    await act(async () => rabbit().click())
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(rabbit().title).toBe('Switch to light mode')
+
+    await act(async () => root.unmount())
+    root = createRoot(container)
+    await render()
+    await selectView('Settings')
+    const mode = container.querySelector<HTMLInputElement>('#settings-dark-mode')!
+    expect(mode.checked).toBe(true)
+    await act(async () => mode.click())
+    expect(rabbit().getAttribute('aria-pressed')).toBe('false')
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(api.settingsSetInterfacePreferences).not.toHaveBeenCalled()
+
+    await selectView('Tasks')
+    const input = container.querySelector<HTMLInputElement>('[aria-label="New task"]')!
+    await changeInput(input, 'Unfinished draft')
+    await act(async () => container.querySelector<HTMLButtonElement>('.task-empty-rabbit')!.click())
+    expect(rabbit().getAttribute('aria-pressed')).toBe('true')
+    expect(input.value).toBe('Unfinished draft')
+    expect(api.tasksApply).not.toHaveBeenCalled()
+  })
+
+  it('spins the two hands clockwise from either rabbit and keeps the clock still on tab changes', async () => {
+    vi.mocked(api.tasksLoad).mockResolvedValue({ lists: [], tasks: [] })
+    await render()
+    expect(handRotations()).toEqual(['rotate(0turn)', 'rotate(0turn)'])
+    await act(async () => container.querySelector<HTMLButtonElement>('.rabbit-mark')!.click())
+    expect(handRotations()).toEqual(['rotate(1turn)', 'rotate(2turn)'])
+    await selectView('Tasks')
+    expect(handRotations()).toEqual(['rotate(1turn)', 'rotate(2turn)'])
+    await act(async () => container.querySelector<HTMLButtonElement>('.task-empty-rabbit')!.click())
+    expect(handRotations()).toEqual(['rotate(2turn)', 'rotate(4turn)'])
+  })
+
+  it('syncs appearance changes from another window without animating them', async () => {
+    await render()
+    const rabbit = container.querySelector<HTMLButtonElement>('button.rabbit-mark')!
+    window.localStorage.setItem('whiterabbit.theme', 'dark')
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'whiterabbit.theme', newValue: 'dark' }))
+    })
+    expect(rabbit.getAttribute('aria-pressed')).toBe('true')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(handRotations()).toEqual(['rotate(0turn)', 'rotate(0turn)'])
+  })
+
+  it('respects reduced motion and still works when preferences cannot be stored', async () => {
+    await render()
+    const rabbit = container.querySelector<HTMLButtonElement>('button.rabbit-mark')!
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Unavailable') })
+    await act(async () => rabbit.click())
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(handRotations()).toEqual(['rotate(0turn)', 'rotate(0turn)'])
+  })
+})
+
 describe('timeline editor engagement choices', () => {
   function engagement(id: string, isActive = true): Engagement {
     return {
@@ -631,7 +706,7 @@ describe('Tasks tab', () => {
 
   it('keeps a single Rabbit Clock beside the tabs without reserving a sidebar header', async () => {
     await render()
-    const brand = container.querySelector('.main-view-bar [aria-label="WhiteRabbit"]')
+    const brand = container.querySelector('.main-view-bar button[aria-label="WhiteRabbit dark mode"]')
     expect(brand?.nextElementSibling?.getAttribute('role')).toBe('tablist')
     expect(container.querySelector('.sidebar-panel h1')).toBeNull()
     for (const view of ['Tasks', 'Day', 'Settings']) {

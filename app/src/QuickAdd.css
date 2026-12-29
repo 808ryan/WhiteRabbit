@@ -189,7 +189,7 @@ body.quick-add-window {
   padding: 0.42rem 0.46rem;
   border: 1px solid color-mix(in srgb, var(--quick-add-timer-color) 34%, var(--quick-add-hairline));
   border-radius: 11px;
-  background: color-mix(in srgb, var(--quick-add-timer-color) 7%, rgba(255, 255, 255, 0.48));
+  background: color-mix(in srgb, var(--quick-add-timer-color) 7%, var(--quick-add-control));
   box-shadow: var(--quick-add-inset);
 }
 
@@ -472,34 +472,29 @@ body.quick-add-window {
   -webkit-backdrop-filter: blur(14px) saturate(1.08);
 }
 
-@media (prefers-color-scheme: dark) {
-  .quick-add-palette {
-    --quick-add-ink: rgba(245, 248, 255, 0.92);
-    --quick-add-muted: rgba(214, 222, 235, 0.66);
-    --quick-add-hairline: rgba(255, 255, 255, 0.12);
-    --quick-add-control: rgba(24, 31, 42, 0.48);
-    --quick-add-control-strong: rgba(35, 43, 58, 0.62);
-    --quick-add-inset: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
-
-  .quick-add-entry-bar {
-    background: var(--quick-add-control);
-  }
-
-  .quick-add-entry-bar textarea::placeholder {
-    color: rgba(214, 222, 235, 0.42);
-  }
-
+[data-theme='dark'] .quick-add-palette {
+  --quick-add-ink: var(--ink);
+  --quick-add-muted: var(--ink-soft);
+  --quick-add-hairline: var(--outline);
+  --quick-add-control: #19202de6;
+  --quick-add-control-strong: #293447db;
+  --quick-add-inset: var(--glass-inset);
+  --quick-add-accent: #75b2ff;
+  --quick-add-success: var(--success);
+  --quick-add-danger: var(--danger);
+  background: rgb(19 26 38 / 86%);
 }
+
+[data-theme='dark'] .quick-add-entry-bar {
+  background: var(--quick-add-control);
+  border-color: var(--quick-add-hairline);
+}
+
+[data-theme='dark'] .quick-add-entry-bar:focus-within { border-color: var(--quick-add-accent); }
+[data-theme='dark'] .quick-add-entry-bar textarea::placeholder { color: #97a7bf; }
+[data-theme='dark'] .quick-add-status:is(.loading, .submitting) { color: var(--quick-add-accent); }
 
 @media (prefers-reduced-transparency: reduce) {
-  .quick-add-palette {
-    background: rgba(246, 248, 252, 0.96);
-  }
-}
-
-@media (prefers-color-scheme: dark) and (prefers-reduced-transparency: reduce) {
-  .quick-add-palette {
-    background: rgba(20, 25, 34, 0.98);
-  }
+  .quick-add-palette { background: #f6f8fc; }
+  [data-theme='dark'] .quick-add-palette { background: #141922; }
 }

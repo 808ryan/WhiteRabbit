@@ -1,5 +1,63 @@
+import { useRef, type ButtonHTMLAttributes, type PointerEvent } from 'react'
+
 interface InterfaceIconProps {
   className?: string
+}
+
+// Match the tray artwork, with separate hands that pivot around the clock pin.
+export function RabbitClockButton({ turns, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { turns: number }) {
+  const ears = useRef<SVGPathElement>(null)
+  const hourHand = useRef<SVGPathElement>(null)
+
+  function nod(event: PointerEvent<HTMLButtonElement>) {
+    // A theme transition can fire pointerenter again while the hands are spinning.
+    if (event.buttons || event.pointerType === 'touch' || hourHand.current?.getAnimations?.().length) return
+    if (!window.matchMedia?.('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return
+
+    ears.current?.animate?.([
+      { transform: 'none', easing: 'ease-in-out' },
+      { transform: 'rotate(10deg) scaleY(0.86)', offset: 0.4, easing: 'ease-in-out' },
+      { transform: 'rotate(-2deg) scaleY(1.03)', offset: 0.72, easing: 'ease-in-out' },
+      { transform: 'none' },
+    ], { delay: 160, duration: 440, id: 'rabbit-nod' })
+  }
+
+  function settleEars() {
+    const path = ears.current
+    const nod = path?.getAnimations?.().find(animation => animation.id === 'rabbit-nod')
+    if (!path || !nod) return
+    const transform = getComputedStyle(path).transform
+    nod.cancel()
+    if (transform !== 'none') {
+      path.animate([{ transform }, { transform: 'none' }], { duration: 80, easing: 'ease-out' })
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="rabbit-mark"
+      {...props}
+      onPointerEnter={nod}
+      onPointerLeave={settleEars}
+      onPointerDown={settleEars}
+      onClickCapture={settleEars}
+    >
+      <svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true" focusable="false">
+        <path
+          ref={ears}
+          className="rabbit-ears"
+          d="M12.8 14.5C10 11.4 9.4 1.1 13.2 1.1c3.1 0 4.7 7.3 3.8 12.4Zm6.5-1.2C20.2 7 26.1.9 28.4 3.5c2.4 2.7-1.7 8-5.7 11.5Z"
+        />
+        <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+          <circle cx="18" cy="23" r="10.5" />
+          <path ref={hourHand} className="clock-hand" d="M18 23l-5.4-3.7" style={{ transform: `rotate(${turns}turn)` }} />
+          <path className="clock-hand" d="M18 23l5.4-3.7" style={{ transform: `rotate(${turns * 2}turn)` }} />
+        </g>
+        <circle cx="18" cy="23" r="1.9" />
+      </svg>
+    </button>
+  )
 }
 
 export function SearchIcon({ className }: InterfaceIconProps) {
